@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống IoT & AI Cảnh Báo</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; }
+        h1 { text-align: center; color: #333; }
+        .container { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; max-width: 1200px; margin: 0 auto; }
+        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); flex: 1; min-width: 250px; text-align: center; }
+        .card h3 { color: #555; margin-top: 0; }
+        .value { font-size: 2em; font-weight: bold; color: #007bff; }
+        .camera-box { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); text-align: center; width: 100%; max-width: 640px; margin: 20px auto; }
+        img { width: 100%; border-radius: 5px; background: #000; }
+        .status-mua { color: red; }
+        .status-kho { color: green; }
+    </style>
+</head>
+<body>
+
+    <h1>Bảng Điều Khiển Giám Sát Thời Gian Thực</h1>
+
+    <div class="camera-box">
+        <h3>Camera Quan Sát (ESP32-CAM)</h3>
+        <img src="http://192.168.68.110:81/stream" alt="Đang chờ tín hiệu Camera...">
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <h3>Nhiệt độ</h3>
+            <div class="value" id="temp">-- °C</div>
+        </div>
+        <div class="card">
+            <h3>Độ ẩm</h3>
+            <div class="value" id="hum">-- %</div>
+        </div>
+        <div class="card">
+            <h3>Góc nghiêng (Trục X)</h3>
+            <div class="value" id="accel">-- m/s²</div>
+        </div>
+        <div class="card">
+            <h3>Trạng thái Mưa</h3>
+            <div class="value" id="rain">Đang tải...</div>
+            <small id="time" style="color: gray; display: block; margin-top: 10px;">Cập nhật lúc: --</small>
+        </div>
+    </div>
+
+    <script>
+        // THAY IP CỦA MÁY TÍNH CHẠY PYTHON VÀO ĐÂY
+        const BACKEND_URL = "http://192.168.68.107:8000/api/sensors/latest";
+
+
+        async function fetchSensorData() {
+            try {
+                const response = await fetch(BACKEND_URL);
+                const data = await response.json();
+
+                if (!data.error) {
+                    document.getElementById("temp").innerText = data.temperature.toFixed(1) + " °C";
+                    document.getElementById("hum").innerText = data.humidity.toFixed(1) + " %";
+                    document.getElementById("accel").innerText = data.accel_x.toFixed(2) + " m/s²";
+
+                    const rainEl = document.getElementById("rain");
+                    rainEl.innerText = data.rain_status;
+                    rainEl.className = data.rain_status === "Đang mưa" ? "value status-mua" : "value status-kho";
+
+                    const date = new Date(data.timestamp);
+                    document.getElementById("time").innerText = "Cập nhật lúc: " + date.toLocaleTimeString('vi-VN');
+                }
+            } catch (error) {
+                console.error("Lỗi kết nối Backend:", error);
+            }
+        }
+
+        // Tự động gọi API lấy số liệu mới mỗi 2 giây
+        setInterval(fetchSensorData, 2000);
+        fetchSensorData(); // Gọi ngay lần đầu load trang
+    </script>
+</body>
+</html>
